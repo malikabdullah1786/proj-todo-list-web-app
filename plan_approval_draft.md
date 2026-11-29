@@ -1,52 +1,36 @@
-## 1. Executive Summary
-This project involves building a full-stack, minimalist to-do list web application designed for secure user task management. Users can sign up, log in, and perform full CRUD operations on their personal tasks. The primary value proposition is delivering a responsive, decoupled architecture using Next.js for the frontend, FastAPI for a high-performance backend API, and PostgreSQL for robust relational data storage. This implementation focuses on local-only development, emphasizing clean UI design via Tailwind CSS and secure authentication workflows.
+### 1. Executive Summary
+This project involves building a secure, minimalist to-do list web application designed for individual productivity. The application allows users to securely sign up, log in, and manage their personal tasks (create, read, update, delete, and mark as complete) within a clean, distraction-free interface. By utilizing a decoupled architecture featuring Next.js on the frontend, a high-performance Python FastAPI backend, and a PostgreSQL database, the platform ensures fast response times and a seamless user experience, strictly operating in a local environment.
 
-## 2. Project Classification
+### 2. Project Classification
 - **Complexity**: small
 - **Project Type**: crud
 
-## 3. Constraints Captured
-- **Frontend Framework**: Next.js
-- **Backend Framework**: FastAPI (Python)
-- **Database**: PostgreSQL
-- **UI Styling**: Tailwind CSS (Clean, minimalist dashboard)
-- **Environment**: Local development only
-- **Core Features**: Authentication (Sign up/Log in), Task CRUD (Create, Read, Update, Delete), User-scoped data isolation
-- **Data Model**: `User` table (ID, username, hashed_password) and `Task` table (ID, title, status, owner_id)
+### 3. Constraints Captured
+- Next.js frontend framework (App Router)
+- FastAPI backend framework
+- PostgreSQL database
+- Tailwind CSS for minimalist UI styling
+- Local-only execution and deployment (e.g., Docker Compose or local processes)
+- Robust type safety and contract synchronization between Next.js and FastAPI
 
-## 4. Risk Matrix
-| Risk Description | Impact | Mitigation Strategy |
-| :--- | :--- | :--- |
-| **CORS Misconfiguration** | High | Configure FastAPI's `CORSMiddleware` specifically to allow requests from the Next.js development origin (e.g., `http://localhost:3000`). |
-| **Auth Implementation Flaws** | Medium | Use `python-jose` for JWTs and FastAPI `OAuth2PasswordBearer`. Secure tokens in the frontend using HTTP-only cookies or secure state management. |
-| **Database Session Leaks** | Low | Implement FastAPI's dependency injection (`Depends(get_db)`) to ensure database sessions are opened and closed correctly per request. |
-| **Scope Creep** | Low | Strictly limit features to the core CRUD requirements defined in the initial scope; push enhancements to a v2 roadmap. |
+### 4. Risk Matrix
+- **Risk Description**: Token expiration and silent refresh mechanics in a Next.js App Router environment.
+  - **Impact Level**: Medium
+  - **Mitigation Strategy**: Implement secure HTTP-only cookies for JWT storage or a centralized API client interceptor in Next.js that handles 401 Unauthorized responses gracefully, prompting re-authentication or token refresh.
+- **Risk Description**: Local development friction caused by CORS misconfigurations between Next.js (port 3000) and FastAPI (port 8000).
+  - **Impact Level**: Low
+  - **Mitigation Strategy**: Configure explicit CORS middleware in FastAPI targeting the Next.js local origin, and utilize Next.js rewrites/proxying during development if necessary to streamline API routing.
+- **Risk Description**: API contract drift between the Python backend and TypeScript frontend.
+  - **Impact Level**: Medium
+  - **Mitigation Strategy**: Leverage automated OpenAPI-to-TypeScript code generation tools (such as `openapi-typescript` or `orval`) to keep frontend API utility types synchronized with FastAPI's auto-generated OpenAPI schema.
+- **Risk Description**: Database connection drops or misconfiguration during local setup.
+  - **Impact Level**: Low
+  - **Mitigation Strategy**: Provide clear environment variable templates (`.env.example`) and a Docker Compose file to orchestrate PostgreSQL and local containers effortlessly.
 
-## 5. Similar Projects Found
-- No matching past projects found in the internal knowledge base.
+### 5. Similar Projects Found
+- No matching past projects found in the internal knowledge base (Greenfield project).
 
-## 6. Recommended Approach
-Given the decoupled nature of this stack, the recommended approach is to treat the FastAPI backend as a standalone service. Use SQLAlchemy as the ORM to define the schema: a `User` entity with a one-to-many relationship to a `Task` entity (linked via `owner_id`). This ensures that queries are automatically scoped to the authenticated user, preventing cross-user data leakage.
+### 6. Recommended Approach
+To deliver a robust local-only application, development should follow a decoupled, API-first strategy. The backend will be built using FastAPI, leveraging SQLModel or SQLAlchemy with Alembic for migrations, and standard JWT-based authentication (`passlib` and OAuth2 password bearer). To bridge the type-safety gap between FastAPI and Next.js, utilize FastAPI's built-in OpenAPI schema generation alongside a code-generation utility (like `openapi-typescript`) to auto-generate typed API client functions for the frontend.
 
-For the frontend, utilize Next.js API routes or direct `fetch` calls to the FastAPI endpoint. Since this is local-only, prioritize the development of a robust `AuthContext` in React to manage the user session and secure client-side routes. Ensure the FastAPI CORS middleware is the first middleware defined in your `main.py` to prevent the common "preflight request" errors associated with cross-port communication between Next.js and FastAPI.
-
-```json
-{
-  "complexity_level": "small",
-  "project_type": "crud",
-  "risks": [
-    {"description": "CORS misconfiguration between Next.js (3000) and FastAPI (8000)", "impact": "High", "mitigation": "Configure FastAPI CORSMiddleware to explicitly allow the frontend origin."},
-    {"description": "JWT authentication and session management implementation flaws", "impact": "Medium", "mitigation": "Use established libraries like python-jose and secure token handling via HTTP-only cookies."},
-    {"description": "Database connection leaks", "impact": "Low", "mitigation": "Use SQLAlchemy dependency injection (get_db) to manage session lifecycles."},
-    {"description": "Scope creep", "impact": "Low", "mitigation": "Adhere strictly to the defined CRUD feature set for v1."}
-  ],
-  "constraints": [
-    "Next.js frontend",
-    "FastAPI backend",
-    "PostgreSQL database",
-    "Tailwind CSS styling",
-    "Local development only",
-    "User-scoped task management"
-  ]
-}
-```
+The frontend will use Next.js (App Router) and Tailwind CSS to construct a clean, minimalist user interface. Authentication state should be managed securely using HTTP-only cookies or well-encapsulated client storage, ensuring smooth navigation between protected dashboard views and public authentication pages while strictly maintaining local-only execution constraints.

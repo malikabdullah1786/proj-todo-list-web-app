@@ -1,29 +1,67 @@
 ## 2. Topology
-- **Client (Browser)**: Next.js SPA; state managed via React Query; auth tokens stored in `HttpOnly` cookies.
-- **API (FastAPI)**: Stateless REST service; CORS restricted to `http://localhost:3000`; JWT validation via `OAuth2PasswordBearer` (cookie-aware).
-- **Database (PostgreSQL)**: Async connection pool; `owner_id` indexing for row-level isolation.
+- **Client (Browser / Next.js SSR)**: Runs on port `3000`. Communicates with API via REST over HTTP/1.1 or HTTP/2. Stores JWT exclusively in an HTTP-only, Secure, SameSite=Strict cookie.
+- **API Server (FastAPI)**: Runs on port `8000`. Stateless application handling JWT validation via cookie dependency, input validation via Pydantic, and persistence via SQLAlchemy.
+- **Database (PostgreSQL)**: Runs on port `5432`. Stores relational data (users, tasks) with connection pooling via SQLAlchemy.
 
 ## 5. Directory Tree
 ```text
-task-manager/
+taskflow-local/
+├── docker-compose.yml
+├── README.md
 ├── backend/
-│   ├── alembic/
-│   │   ├── versions/
-│   │   ├── env.py
-│   │   └── script.py.mako
-│   ├── app/
-│   │   ├── routers/{auth.py, tasks.py}
-│   │   ├── {main.py, database.py, models.py, schemas.py, auth.py}
+│   ├── Dockerfile
+│   ├── pyproject.toml
 │   ├── alembic.ini
-│   └── pyproject.toml
+│   ├── alembic/
+│   │   ├── env.py
+│   │   └── versions/
+│   └── src/
+│       ├── __init__.py
+│       ├── main.py
+│       ├── config.py
+│       ├── database.py
+│       ├── models/
+│       │   ├── __init__.py
+│       │   ├── user.py
+│       │   └── task.py
+│       ├── schemas/
+│       │   ├── __init__.py
+│       │   ├── auth.py
+│       │   └── task.py
+│       ├── routers/
+│       │   ├── __init__.py
+│       │   ├── auth.py
+│       │   └── tasks.py
+│       └── utils/
+│           ├── __init__.py
+│           └── security.py
 └── frontend/
-    ├── src/
-    │   ├── app/
-    │   │   ├── layout.tsx, page.tsx, dashboard/page.tsx
-    │   │   └── login/page.tsx
-    │   ├── components/{TaskCard.tsx, TaskForm.tsx}
-    │   ├── lib/{api.ts, auth.ts}
-    │   └── middleware.ts
+    ├── Dockerfile
     ├── package.json
-    └── tailwind.config.js
+    ├── tsconfig.json
+    ├── tailwind.config.ts
+    ├── postcss.config.js
+    ├── next.config.mjs
+    ├── orval.config.ts
+    ├── public/
+    └── src/
+        ├── app/
+        │   ├── layout.tsx
+        │   ├── page.tsx
+        │   ├── login/
+        │   │   └── page.tsx
+        │   ├── register/
+        │   │   └── page.tsx
+        │   └── dashboard/
+        │       └── page.tsx
+        ├── components/
+        │   ├── Header.tsx
+        │   ├── TaskInputBar.tsx
+        │   ├── TaskList.tsx
+        │   └── TaskItem.tsx
+        ├── lib/
+        │   ├── api.ts
+        │   └── validations.ts
+        └── generated/
+            └── api.schemas.ts
 ```

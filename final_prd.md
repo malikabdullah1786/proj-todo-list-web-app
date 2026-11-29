@@ -1,42 +1,43 @@
-# Product Requirements Document
+# Product Requirements Document: TaskFlow Local
 
 ## 1. Overview & Goals
-- **Problem**: Users lack a secure, isolated, minimalist workspace to manage prioritized and scheduled personal tasks across sessions.
-- **Benefits**: Instantaneous local-only CRUD operations with due-date tracking and priority sorting via a decoupled, high-performance async API and responsive UI.
-- **KPI Metrics**: 100% data isolation compliance per user ID; <100ms API response time for local CRUD actions; 0 unhandled database session leaks.
+- **Core Problem**: Individuals lack a fast, secure, self-hosted, and distraction-free task management utility for local productivity.
+- **User Benefits**: Complete data privacy via local-only execution, instantaneous CRUD operations, and a minimal cognitive-load UI.
+- **KPI Metrics**: <100ms API response time, 100% test coverage on auth/task flows, zero external telemetry data leaks.
 
-## 2. Personas (Compact)
-- [Task Owner]: Authenticated individual managing private daily to-do lists with specific priorities and deadlines, requiring secure session persistence and frictionless CRUD operations.
+## 2. Personas
+- **The Local Minimalist**: [Privacy-conscious developer seeking a lightning-fast, self-hosted task runner to manage daily execution without cloud bloat.]
 
-## 3. User Stories & Epics (Dense List)
-* [Epic: Auth] As a visitor, I want to sign up and log in securely so that my tasks remain private.
-  - AC: [1] Given valid credentials, When POST /auth/register, Then user is created and 201 returned. [2] Given invalid credentials, When POST /auth/token, Then 401 Unauthorized is returned. [3] Given active JWT, When accessing protected endpoints, Then user context is established.
-* [Epic: Tasks] As a user, I want to create, read, update, and delete tasks with priority and due dates so that I can track and schedule my work effectively.
-  - AC: [1] Given authenticated session, When POST /tasks with title, priority (low/medium/high), and due_date, Then task is created with status=false linked to owner_id. [2] Given owner's task ID, When GET /tasks, Then return user's task list sorted by priority/due date. [3] Given task ID, When PATCH /tasks/{id}, Then update status, title, priority, or due_date successfully. [4] Given task ID, When DELETE /tasks/{id}, Then remove record.
+## 3. User Stories & Epics
+- [Auth] As a user, I want to securely register and log in so that my tasks remain private.
+  - AC: [1] Given valid credentials, When POST /auth/register, Then user is created and 201 returned. [2] Given correct password, When POST /auth/token, Then JWT access token is issued via HTTP-only cookie. [3] Given invalid login, When submitted, Then return 401 Unauthorized with error banner.
+- [Task CRUD] As a user, I want to create, read, update, and delete tasks so that I can manage my workload.
+  - AC: [1] Given a title, When POST /tasks, Then task is saved with `completed: false`. [2] Given active session, When GET /tasks, Then return user's task array sorted by creation date. [3] Given task ID, When PATCH /tasks/{id}, Then update fields and return 200. [4] Given task ID, When DELETE /tasks/{id}, Then remove record and return 204.
+- [Task Completion] As a user, I want to toggle task completion status so that I can track progress instantly.
+  - AC: [1] Given an incomplete task, When PUT /tasks/{id}/complete, Then `completed` flag updates to true. [2] Given completed UI state, When toggled, Then visually strike through text and persist state.
 
-## 4. Functional Specs (Bullet Tree)
-- Frontend Screens (Next.js + Tailwind CSS)
-  - `/login` & `/register` -> Form validation (min 3 chars username, 6 chars password) -> Success: Store JWT in HTTP-only cookie / secure state, Redirect to `/dashboard`, Error: Inline toast notification.
-  - `/dashboard` -> Task list grid with priority badges and due dates, inline create input with priority/date pickers, status toggle checkbox, delete icon -> Success: Optimistic UI updates, Error: Revert state & alert user.
-- Backend Rules & Endpoints (FastAPI + PostgreSQL)
-  - `POST /auth/register` -> Validate uniqueness of username -> Hash password via `passlib[bcrypt]` -> Save `User` model.
-  - `POST /auth/token` -> OAuth2 compatible form parsing -> Issue `python-jose` signed JWT (30m expiry).
-  - `GET/POST /tasks` -> Extract user from JWT via `OAuth2PasswordBearer` -> Validate task fields (`priority` enum: low/medium/high, `due_date` ISO-8601) -> Scope all SQLAlchemy queries to `owner_id = current_user.id`.
-  - `PATCH/DELETE /tasks/{id}` -> Verify task existence AND `owner_id == current_user.id` -> Success: Execute commit, Error: 403 Forbidden or 404 Not Found.
+## 4. Functional Specs
+- **Authentication Views (`/login`, `/register`)**
+  - Form inputs: Email (string, RFC-compliant email), Password (string, min 8 chars).
+  - Validation: Client-side Zod schema; Server-side FastAPI Pydantic validation.
+  - *Login* -> Success: JWT set in HTTP-only cookie, redirect to `/dashboard`, Error: Display inline error banner "Invalid credentials".
+- **Dashboard View (`/dashboard`)**
+  - Components: Header (User email + Logout), TaskInputBar (Text input + Add button), TaskList (Virtualized/mapped rows), TaskItem (Checkbox, Editable Title, Delete Action).
+  - Validations: Task title max length 255 chars, cannot be whitespace-only.
+  - *Create Task* -> Success: Appends item to top of list, clears input, Error: Toast notification "Failed to create task".
+  - *Delete Task* -> Success: Removes row with exit animation, Error: Toast notification "Failed to delete task".
 
 ## 5. Non-Functional Requirements
-- **Performance**: API response time < 100ms for local queries; Next.js asset delivery optimized for local dev.
-- **Security**: Passwords salted/hashed via bcrypt; JWT tokens signed securely; FastAPI CORS middleware explicitly whitelisting `http://localhost:3000`.
-- **Reliability**: SQLAlchemy dependency injection (`get_db`) guaranteeing automated session commit/rollback and connection closure per request
-.
-- **Compatibility**: Modern browsers (Chrome, Firefox, Safari) running local environments (Node.js 18+, Python 3.10+, PostgreSQL 15+).
+- **Performance**: API response times <100ms p95 for all CRUD endpoints against local PostgreSQL; Next.js SSR/App Router initial load <1.2s.
+- **Security**: Passwords hashed using Argon2/Bcrypt; JWT access tokens signed via HS256 stored exclusively in secure, HttpOnly, SameSite=Strict cookies; CORS restricted strictly to local client origin.
+- **Compatibility**: Modern browsers (Chrome, Firefox, Safari, Edge latest 2 major versions); Local execution via Docker Compose (Node.js 20+, Python 3.11+, PostgreSQL 16+).
+- **Type Safety**: Full-stack type synchronization via automated OpenAPI-to-TypeScript code generation (OpenAPI generator / orval).
 
 ## 6. Out of Scope & Release Plan
 - **Out of Scope**: 
-  - 1. Social/OAuth login providers (Google, GitHub).
-  - 2. Collaborative task sharing, workspaces, or public links.
-  - 3. Production cloud deployment pipelines or CI/CD automation.
+  1. Multi-user sharing, collaboration, or team workspaces.
+  2. Email notifications, push reminders, or calendar integrations.
+  3. Cloud deployment configurations, managed DB services, or external OAuth providers (Google/GitHub login).
 - **Release Plan**:
-  - Phase 1 (Local Setup): Initialize PostgreSQL DB instances, configure FastAPI backend schema with priority/due_date attributes, and verify migrations.
-  - Phase 2 (Core Logic & UI): Implement FastAPI auth/CRUD endpoints and build corresponding Next.js Tailwind views incorporating priority/date pickers.
-  - Phase 3 (Integration & Validation): Execute end-to-end local testing verifying CORS, user data isolation, and error handling.
+  1. *Phase 1 (Local Foundation)*: Spin up Docker Compose (PostgreSQL + FastAPI + Next.js), establish DB migrations via Alembic, and implement Auth flows.
+  2. *Phase 2 (Core CRUD & Polish)*: Build out Task endpoints, TypeScript client generation, Tailwind dashboard UI, and local-only verification testing.
