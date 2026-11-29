@@ -1,43 +1,52 @@
 ## 3. Database Schema
 ```yaml
-version: "1.0"
+version: "3"
 tables:
   users:
     columns:
-      - name: id
-        type: SERIAL
-        constraints: [PRIMARY KEY]
-      - name: username
-        type: VARCHAR(50)
-        constraints: [UNIQUE, NOT NULL, INDEX]
-      - name: hashed_password
+      id:
+        type: UUID
+        pk: true
+        default: gen_random_uuid()
+      email:
         type: VARCHAR(255)
-        constraints: [NOT NULL]
-      - name: created_at
-        type: TIMESTAMP WITH TIME ZONE
-        constraints: [DEFAULT NOW()]
+        unique: true
+        nullable: false
+      hashed_password:
+        type: VARCHAR(255)
+        nullable: false
+      created_at:
+        type: TIMESTAMPTZ
+        default: CURRENT_TIMESTAMP
+    indexes:
+      - name: idx_users_email
+        columns: [email]
 
   tasks:
     columns:
-      - name: id
-        type: SERIAL
-        constraints: [PRIMARY KEY]
-      - name: owner_id
-        type: INTEGER
-        constraints: [NOT NULL, REFERENCES users(id) ON DELETE CASCADE, INDEX]
-      - name: title
+      id:
+        type: UUID
+        pk: true
+        default: gen_random_uuid()
+      user_id:
+        type: UUID
+        fk: users.id
+        nullable: false
+        on_delete: CASCADE
+      title:
         type: VARCHAR(255)
-        constraints: [NOT NULL]
-      - name: priority
-        type: VARCHAR(10)
-        constraints: [NOT NULL, CHECK (priority IN ('low', 'medium', 'high'))]
-      - name: due_date
-        type: TIMESTAMP WITH TIME ZONE
-        constraints: [NOT NULL]
-      - name: status
+        nullable: false
+      completed:
         type: BOOLEAN
-        constraints: [NOT NULL, DEFAULT FALSE]
-      - name: created_at
-        type: TIMESTAMP WITH TIME ZONE
-        constraints: [DEFAULT NOW()]
+        default: false
+        nullable: false
+      created_at:
+        type: TIMESTAMPTZ
+        default: CURRENT_TIMESTAMP
+      updated_at:
+        type: TIMESTAMPTZ
+        default: CURRENT_TIMESTAMP
+    indexes:
+      - name: idx_tasks_user_id_created_at
+        columns: [user_id, created_at]
 ```
